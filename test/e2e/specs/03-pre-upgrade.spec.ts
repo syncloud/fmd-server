@@ -1,20 +1,17 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 import { shoot } from '../helpers/screenshot'
-import { loginViaAuthelia } from '../helpers/auth'
+import { backToFmd, openTokenPage, signInToFmd } from '../helpers/fmdui'
 import { register, requestAccess, uploadLocation } from '../helpers/fmd'
 import { saveAccount } from '../helpers/account'
-
-const syncloudUser = process.env.PLAYWRIGHT_USER!
-const syncloudPassword = process.env.PLAYWRIGHT_PASSWORD!
 
 const password = 'Str0ngUpgradePassword1'
 const battery = 42
 
-test('pairs a phone on the released version', async ({ page, request }, info) => {
+test('pairs a phone on the released version', async ({ page, request }) => {
   await page.goto('/')
-  await page.locator('a[href="/syncloud"]').click()
-  await loginViaAuthelia(page, syncloudUser, syncloudPassword)
-  const token = (await page.locator('.token').innerText()).trim()
+  await expect(page.locator('input[type="password"]')).toBeVisible()
+
+  const token = await openTokenPage(page)
 
   const username = 'upgrade-' + Date.now().toString(36)
   const account = await register(request, token, username, password)
@@ -29,11 +26,9 @@ test('pairs a phone on the released version', async ({ page, request }, info) =>
   })
   saveAccount({ username, password, battery })
 
-  await page.goto('/')
-  await page.locator('input[autocomplete="username"]').fill(username)
-  await page.locator('input[autocomplete="current-password"]').fill(password)
-  await page.locator('button[type="submit"]').click()
+  await backToFmd(page)
+  await signInToFmd(page, username, password)
 
   await expect(page.getByText(`${battery}%`)).toBeVisible({ timeout: 90_000 })
-  await shoot(page, info, 'before-upgrade')
+  await shoot(page, 'located-before-upgrade')
 })

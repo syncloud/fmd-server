@@ -1,10 +1,10 @@
 local name = 'fmd-server';
-local version = '0.16.0';
+local version = '0.17.1';
 local go = '1.25';
 local nginx = '1.30.7';
 local python = '3.12-slim-bookworm';
 local debian = 'bookworm-slim';
-local platform = '26.08.01';
+local platform = '26.10.02';
 local playwright = 'v1.59.1-jammy';
 local store_publisher = 'stable-346';
 local distros = ['bookworm', 'buster'];
@@ -12,6 +12,8 @@ local distro_default = 'bookworm';
 
 local platform_image(distro) =
   'syncloud/platform-' + distro + ':' + platform;
+
+local snapd_hold = "mkdir -p /etc/systemd/system/snapd.service.d && printf '[Service]\\nExecStartPost=/bin/sh -c \"/usr/bin/snap set system refresh.hold=2099-01-01T00:00:00Z\"\\n' > /etc/systemd/system/snapd.service.d/disable-refresh.conf && exec /sbin/init";
 
 local build(arch, ui) = [{
   kind: 'pipeline',
@@ -70,44 +72,39 @@ local build(arch, ui) = [{
          {
            name: 'test ' + distro,
            image: 'python:' + python,
-           commands: ['./test/ci-test.sh ' + distro + ' ' + arch + ' test.py'],
+           commands: ['./ci/test.sh test.py ' + distro + ' ' + arch],
          }
          for distro in distros
        ] + (if ui then [
          {
-           name: 'e2e desktop',
+           name: 'e2e',
            image: 'mcr.microsoft.com/playwright:' + playwright,
-           commands: ['./test/e2e/run.sh e2e specs/01-smoke.spec.ts desktop'],
-         },
-         {
-           name: 'e2e mobile',
-           image: 'mcr.microsoft.com/playwright:' + playwright,
-           commands: ['./test/e2e/run.sh e2e specs/01-smoke.spec.ts mobile'],
+           commands: ['./test/e2e/run.sh specs/01-smoke.spec.ts'],
          },
          {
            name: 'e2e pairing',
            image: 'mcr.microsoft.com/playwright:' + playwright,
-           commands: ['./test/e2e/run.sh e2e specs/02-pairing.spec.ts desktop'],
+           commands: ['./test/e2e/run.sh specs/02-pairing.spec.ts'],
          },
          {
            name: 'test-upgrade-prev',
            image: 'python:' + python,
-           commands: ['./test/ci-test.sh ' + distro_default + ' ' + arch + ' upgrade_prev.py'],
+           commands: ['./ci/test.sh upgrade_prev.py ' + distro_default + ' ' + arch],
          },
          {
            name: 'e2e-before-upgrade',
            image: 'mcr.microsoft.com/playwright:' + playwright,
-           commands: ['./test/e2e/run.sh e2e-before-upgrade specs/03-pre-upgrade.spec.ts desktop'],
+           commands: ['./test/e2e/run.sh specs/03-pre-upgrade.spec.ts'],
          },
          {
            name: 'test-upgrade',
            image: 'python:' + python,
-           commands: ['./test/ci-test.sh ' + distro_default + ' ' + arch + ' upgrade.py'],
+           commands: ['./ci/test.sh upgrade.py ' + distro_default + ' ' + arch],
          },
          {
            name: 'e2e-after-upgrade',
            image: 'mcr.microsoft.com/playwright:' + playwright,
-           commands: ['./test/e2e/run.sh e2e-after-upgrade specs/04-post-upgrade.spec.ts desktop'],
+           commands: ['./test/e2e/run.sh specs/04-post-upgrade.spec.ts'],
          },
        ] else []) + [
     {
@@ -149,7 +146,7 @@ local build(arch, ui) = [{
       name: name + '.' + distro + '.com',
       image: platform_image(distro),
       privileged: true,
-      entrypoint: ['/bin/sh', '-c', "mkdir -p /etc/systemd/system/snapd.service.d && printf '[Service]\\nExecStartPost=/bin/sh -c \"/usr/bin/snap set system refresh.hold=2099-01-01T00:00:00Z\"\\n' > /etc/systemd/system/snapd.service.d/disable-refresh.conf && exec /sbin/init"],
+      entrypoint: ['/bin/sh', '-c', snapd_hold],
       volumes: [
         { name: 'dbus', path: '/var/run/dbus' },
         { name: 'dev', path: '/dev' },

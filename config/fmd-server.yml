@@ -6,8 +6,6 @@ UnixSocketChmod: 0660
 PortSecure: ""
 PortInsecure: ""
 
-UserIdLength: 5
-
 MaxSavedLoc: 500
 MaxSavedPic: 10
 
@@ -21,3 +19,5 @@ RemoteIpHeader: "X-Real-IP"
 TileServerUrl: ""
 
 MetricsAddrPort: ""
+
+LogLevel: "info"

@@ -37,7 +37,7 @@ a { color: #2563eb; }
 <main>
 <h1>FMD Server registration token</h1>
 
-<span class="token">{{ .RegistrationToken }}</span>
+<span class="token" data-testid="registration-token">{{ .RegistrationToken }}</span>
 
 <p>Registration is closed on this server: the token above is required to add a phone.</p>
 
@@ -45,7 +45,7 @@ a { color: #2563eb; }
 <li>Install <a href="https://f-droid.org/packages/de.nulide.findmydevice/">FMD</a> from F-Droid on the phone.</li>
 <li>In FMD, open the server settings and set the server URL to <code>{{ .Url }}</code>.</li>
 <li>Pick a user name and a password, and paste the token above as the registration token.</li>
-<li>Register. Then sign in at <a href="{{ .Url }}">{{ .Url }}</a> with that user name and password to locate the phone.</li>
+<li>Register. Then sign in at <a href="{{ .Url }}" data-testid="open-fmd">{{ .Url }}</a> with that user name and password to locate the phone.</li>
 </ol>
 
 <p class="note">

@@ -1,6 +1,15 @@
-import { Page, TestInfo } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import * as fs from 'node:fs'
+import * as path from 'node:path'
+import { env } from './env'
 
-export async function shoot (page: Page, info: TestInfo, name: string) {
+export async function capture (page: Page, name: string): Promise<void> {
+  const dir = env('PLAYWRIGHT_ARTIFACT_DIR')
+  fs.mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false })
+}
+
+export async function shoot (page: Page, name: string): Promise<void> {
   await page.waitForTimeout(500)
-  await page.screenshot({ path: info.outputPath(`${name}.png`), fullPage: false })
+  await capture(page, name)
 }

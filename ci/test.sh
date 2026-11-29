@@ -2,13 +2,9 @@
 
 DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && cd .. && pwd )
 
-DISTRO=$1
-ARCH=$2
-SPEC=$3
-if [[ -z "${DISTRO}" ]] || [[ -z "${ARCH}" ]] || [[ -z "${SPEC}" ]]; then
-    echo "usage $0 distro arch spec"
-    exit 1
-fi
+SPEC=${1:?usage: test.sh spec distro arch}
+DISTRO=${2:?usage: test.sh spec distro arch}
+ARCH=${3:?usage: test.sh spec distro arch}
 
 NAME=fmd-server
 DOMAIN="${DISTRO}.com"
