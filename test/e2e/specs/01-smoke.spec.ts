@@ -1,29 +1,25 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 import { shoot } from '../helpers/screenshot'
-import { loginViaAuthelia } from '../helpers/auth'
+import { backToFmd, openTokenPage } from '../helpers/fmdui'
 
-const username = process.env.PLAYWRIGHT_USER!
-const password = process.env.PLAYWRIGHT_PASSWORD!
+test('fmd login screen links to the registration token behind syncloud login', async ({ page }) => {
+  await test.step('fmd login screen', async () => {
+    await page.goto('/')
+    await expect(page).toHaveTitle(/FMD Server/i)
+    await expect(page.locator('input[type="password"]')).toBeVisible()
+    await shoot(page, 'fmd-login')
+  })
 
-test('serves the fmd login screen', async ({ page }, info) => {
-  await page.goto('/')
-  await expect(page).toHaveTitle(/FMD Server/i)
-  await expect(page.locator('#root')).not.toBeEmpty()
-  await expect(page.locator('input[type="password"]')).toBeVisible()
-  await shoot(page, info, 'fmd-login')
-})
+  await test.step('token page', async () => {
+    const token = await openTokenPage(page)
+    expect(token).toMatch(/^[0-9a-f]{32}$/)
+    await shoot(page, 'token-page')
+  })
 
-test('token page is reachable from the login screen after syncloud login', async ({ page }, info) => {
-  await page.goto('/')
-  const link = page.locator('a[href="/syncloud"]')
-  await expect(link).toBeVisible()
-  await link.click()
-
-  await loginViaAuthelia(page, username, password)
-
-  await expect(page).toHaveURL(/\/syncloud$/)
-  await expect(page.locator('.token')).not.toBeEmpty()
-  await shoot(page, info, 'fmd-token-page')
+  await test.step('back to fmd', async () => {
+    await backToFmd(page)
+    await shoot(page, 'fmd-login-from-token-page')
+  })
 })
 
 test('serves the api the fmd app talks to', async ({ request }) => {

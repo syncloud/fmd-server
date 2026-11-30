@@ -1,9 +1,5 @@
 #!/bin/bash -e
 DIR=$( cd "$( dirname "$0" )" && pwd )
 
-while ! apt-get update; do
-  sleep 1
-  echo "retry"
-done
-apt-get install -y sshpass openssh-client wget
-pip install -r requirements.txt
+${DIR}/../apt.sh sshpass openssh-client
+pip install --retries 10 --timeout 60 -r ${DIR}/requirements.txt

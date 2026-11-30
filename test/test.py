@@ -7,6 +7,8 @@ from requests.packages.urllib3.exceptions import InsecureRequestWarning
 from syncloudlib.integration.hosts import add_host_alias
 from syncloudlib.integration.installer import local_install
 
+import snapd
+
 TMP_DIR = '/tmp/syncloud'
 APP = 'fmd-server'
 DATA_DIR = '/var/snap/fmd-server/current'
@@ -29,15 +31,7 @@ def module_setup(request, device, artifact_dir):
     request.addfinalizer(module_teardown)
 
 
-def settle(device):
-    device.run_ssh('snap wait system seed.loaded', retries=100, throw=False)
-    device.run_ssh('snap set system refresh.hold=2099-01-01T00:00:00Z', retries=20, throw=False)
-    device.run_ssh('snap abort --last=auto-refresh', throw=False)
-    device.run_ssh('snap watch --last=auto-refresh', throw=False)
-
-
 def registration_token(device):
-    # ssh prints a known-hosts warning into the first command's output
     return device.run_ssh('cat {0}/registration.token'.format(DATA_DIR)).strip().splitlines()[-1].strip()
 
 
@@ -49,6 +43,7 @@ def register(app_domain, token):
             'pubKey': 'integration-test-pub',
             'privKey': 'integration-test-priv',
             'salt': 'integration-test-salt',
+            'RequestedUsername': 'integrationtest',
             'registrationToken': token
         },
         verify=False, timeout=30)
@@ -58,7 +53,7 @@ def test_start(module_setup, device, device_host, app, domain):
     add_host_alias(app, device_host, domain)
     device.run_ssh('date', retries=100)
     device.run_ssh('mkdir {0}'.format(TMP_DIR))
-    settle(device)
+    snapd.settle(device)
 
 
 @pytest.mark.flaky(retries=50, delay=10)
@@ -79,6 +74,10 @@ def wait_for_sockets(device):
 
 def test_sockets(device):
     wait_for_sockets(device)
+
+
+def test_services_started_cleanly(device):
+    snapd.assert_no_restarts(device)
 
 
 def test_database_in_snap_data(device):
@@ -177,6 +176,10 @@ def test_remove(device, app):
 def test_reinstall(app_archive_path, device_host, device_password, device):
     local_install(device_host, device_password, app_archive_path)
     wait_for_sockets(device)
+
+
+def test_services_started_cleanly_after_reinstall(device):
+    snapd.assert_no_restarts(device)
 
 
 @pytest.mark.flaky(retries=10, delay=6)

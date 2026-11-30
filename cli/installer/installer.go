@@ -168,7 +168,6 @@ func NewVariables(url, authLocalSocket, registrationToken string) Variables {
 	}
 }
 
-// nginx rejects a syslog tag that is not alphanumeric or underscore
 func NginxSyslogTag() string {
 	return strings.ReplaceAll(App, "-", "_") + "_nginx"
 }

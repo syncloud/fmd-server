@@ -6,6 +6,8 @@ from requests.packages.urllib3.exceptions import InsecureRequestWarning
 from syncloudlib.integration.hosts import add_host_alias
 from syncloudlib.integration.installer import local_install
 
+import snapd
+
 TMP_DIR = '/tmp/syncloud'
 DATA_DIR = '/var/snap/fmd-server/current'
 
@@ -26,13 +28,13 @@ def module_setup(request, device, artifact_dir):
 
 
 def token(device):
-    # ssh prints a known-hosts warning into the first command's output
     return device.run_ssh('cat {0}/registration.token'.format(DATA_DIR)).strip().splitlines()[-1].strip()
 
 
 def test_start(module_setup, app, device_host, domain, device):
     add_host_alias(app, device_host, domain)
     device.activated()
+    snapd.settle(device)
     before['token'] = token(device)
     before['users'] = device.run_ssh('snap run fmd-server.ctl listusers')
     assert 'out of 1' in before['users'], \
@@ -43,6 +45,10 @@ def test_upgrade(device_host, device_password, app_archive_path, device):
     local_install(device_host, device_password, app_archive_path)
     device.run_ssh('test -S {0}/fmd.sock'.format(DATA_DIR), retries=100)
     device.run_ssh('test -S /var/snap/fmd-server/common/web.socket', retries=100)
+
+
+def test_services_started_cleanly_after_upgrade(device):
+    snapd.assert_no_restarts(device)
 
 
 @pytest.mark.flaky(retries=10, delay=6)

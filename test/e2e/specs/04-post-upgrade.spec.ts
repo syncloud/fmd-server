@@ -1,16 +1,15 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from '../fixtures'
 import { shoot } from '../helpers/screenshot'
+import { signInToFmd } from '../helpers/fmdui'
 import { loadAccount } from '../helpers/account'
 
-test('the phone paired before the refresh is still there', async ({ page }, info) => {
+test('the phone paired before the refresh is still there', async ({ page }) => {
   const account = loadAccount()
 
   await page.goto('/')
-  await page.locator('input[autocomplete="username"]').fill(account.username)
-  await page.locator('input[autocomplete="current-password"]').fill(account.password)
-  await page.locator('button[type="submit"]').click()
+  await signInToFmd(page, account.username, account.password)
 
   await expect(page.getByText(`${account.battery}%`)).toBeVisible({ timeout: 90_000 })
   await expect(page.locator('.leaflet-container')).toBeVisible()
-  await shoot(page, info, 'after-upgrade')
+  await shoot(page, 'located-after-upgrade')
 })
