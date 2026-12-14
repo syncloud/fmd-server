@@ -5,7 +5,7 @@ DIR=$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )
 SPEC=${1:?usage: run.sh <spec>}
 
 NAME=fmd-server
-export PLAYWRIGHT_DOMAIN=bookworm.com
+export PLAYWRIGHT_DOMAIN=trixie.com
 export PLAYWRIGHT_APP_DOMAIN=${NAME}.${PLAYWRIGHT_DOMAIN}
 export PLAYWRIGHT_USER=user
 export PLAYWRIGHT_PASSWORD=Password1
