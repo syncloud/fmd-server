@@ -113,9 +113,9 @@ local build(arch, ui) = [{
       environment: {
         SYNCLOUD_TOKEN: { from_secret: 'SYNCLOUD_TOKEN' },
       },
-      command: ['snap', '-c', '${DRONE_BRANCH}'],
+      command: ['snap', '-c', 'stable'],
       when: {
-        branch: ['stable'],
+        branch: ['master'],
         event: ['push'],
       },
     },
